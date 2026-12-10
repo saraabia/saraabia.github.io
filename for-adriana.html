@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+<html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
+<title>for Adriana</title>
+<meta property="og:title" content="for Adriana">
+<meta property="og:description" content="rub to reveal">
+<script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
+</head><body><script>
+// For Adriana, on her birthday.
+// A sheet of pencil shading covers the piece. Rub it away like an eraser
+// to uncover a drawing made in the style of her work.
+// Made with p5.js
+//
+// On a laptop: press S to save the finished piece as a PNG, R to start over.
+
+
+// ========== THINGS YOU CAN CHANGE ==========
+
+const ARABIC_TOP = 'عيد ميلاد';    // first line of the lettering
+const ARABIC_BOTTOM = 'سعيد';       // last line of the lettering
+const ARABIC_NAME = 'أدريانا';       // her name, under the star
+
+const COVER_TEXT = 'for Adriana';   // written on the pencil sheet
+const COVER_HINT = 'rub to reveal';
+
+// The wall label, in the same format as her Instagram captions.
+// 'SIZE' gets swapped for the real size of the screen it's shown on.
+const CAPTION = [
+  '“Happy Birthday, Adriana”',
+  '2026',
+  'Code on screen.',
+  'SIZE',
+  'From Sara, with love.'
+];
+const SIGNATURE = 's.a.';           // small signature in the corner, like her "a.s.b"
+
+const PINK = '#ff2e88';             // the pink from her star logo
+const INK = '#0c0c0c';              // the black of the drawing
+const CHALK = '#f3f0ea';            // the white of the lettering
+const PAPER = '#ffffff';            // the page around the drawing
+
+const REVEAL_AT = 0.6;              // once 60% is rubbed, the rest fades away by itself
+
+
+// ========== THE CODE ==========
+
+let art;          // the hidden piece
+let cover;        // the pencil sheet on top
+let frame;        // where the drawing and its label sit on the screen
+let brush;        // eraser size
+let grid = [];    // keeps track of which parts have been rubbed
+let gridCols, gridRows, rubbed;
+let fadeStart = null;
+let fontReady = false;
+let lastX, lastY, wasPressed = false;
+
+function setup() {
+  pixelDensity(Math.min(2, displayDensity()));
+  const cnv = createCanvas(windowWidth, windowHeight);
+  cnv.style('touch-action', 'none');          // stops the page scrolling while she rubs
+  document.body.style.margin = '0';
+  document.body.style.overflow = 'hidden';
+  loadArabicFont();
+  build();
+}
+
+function build() {
+  brush = max(26, min(width, height) * 0.075);
+  placeFrame();
+  makeArt();
+  makeCover();
+  makeGrid();
+  fadeStart = null;
+}
+
+function draw() {
+  background(PAPER);
+  image(art, 0, 0, width, height);
+
+  // rubbing
+  if (mouseIsPressed && fadeStart === null) {
+    if (!wasPressed) { lastX = mouseX; lastY = mouseY; }
+    rub(lastX, lastY, mouseX, mouseY);
+    lastX = mouseX;
+    lastY = mouseY;
+  }
+  wasPressed = mouseIsPressed;
+
+  // the pencil sheet on top, fading out at the end
+  if (fadeStart === null) {
+    image(cover, 0, 0, width, height);
+  } else {
+    const a = map(millis() - fadeStart, 0, 1600, 255, 0, true);
+    if (a > 0) {
+      tint(255, a);
+      image(cover, 0, 0, width, height);
+      noTint();
+    }
+  }
+}
+
+
+// ---------- layout ----------
+
+function placeFrame() {
+  const lineH = constrain(min(width, height) * 0.036, 13, 18);
+  const captionH = lineH * (CAPTION.length + 1);
+  const margin = min(width, height) * 0.07;
+
+  // keep the drawing the same shape as her piece (54 x 38 cm)
+  let w = width - margin * 2;
+  let h = w * 54 / 38;
+  const maxH = height - margin * 2 - captionH;
+  if (h > maxH) { h = maxH; w = h * 38 / 54; }
+
+  const x = (width - w) / 2;
+  const y = (height - (h + captionH)) / 2;
+  frame = { x, y, w, h, lineH, captionTop: y + h + lineH * 0.9, fullH: h + captionH };
+}
+
+
+// ---------- the hidden piece ----------
+
+function makeArt() {
+  art = createGraphics(width, height);
+  art.background(PAPER);
+  const { x, y, w, h } = frame;
+  const cx = x + w / 2;
+
+  // black ground with a little pencil texture in it
+  art.noStroke();
+  art.fill(INK);
+  art.rect(x, y, w, h);
+  art.strokeWeight(1);
+  for (let i = 0; i < (w * h) / 60; i++) {
+    const px = random(x, x + w - 14), py = random(y, y + h - 10);
+    art.stroke(random(18, 40), random(30, 90));
+    art.line(px, py, px + random(4, 14), py + random(3, 10));
+  }
+
+  // the lettering
+  art.noStroke();
+  art.fill(CHALK);
+  art.textFont(fontReady ? 'Aref Ruqaa' : 'serif');
+  art.textStyle(BOLD);
+  art.textAlign(CENTER, BASELINE);
+  fitText(art, ARABIC_TOP, w * 0.88, h * 0.24);
+  art.text(ARABIC_TOP, cx, y + h * 0.27);
+  fitText(art, ARABIC_BOTTOM, w * 0.78, h * 0.28);
+  art.text(ARABIC_BOTTOM, cx, y + h * 0.87);
+
+  // the star, gone over a few times like a pencil would
+  sketchyStar(art, cx, y + h * 0.49, w * 0.16);
+
+  // her name under the star
+  art.noStroke();
+  art.fill(CHALK);
+  fitText(art, ARABIC_NAME, w * 0.36, h * 0.065);
+  art.text(ARABIC_NAME, cx, y + h * 0.655);
+
+  // graphite grain over the whole drawing so the white looks drawn, not printed
+  art.strokeWeight(1);
+  for (let i = 0; i < (w * h) / 14; i++) {
+    const px = random(x, x + w), py = random(y, y + h);
+    if (random() < 0.7) art.stroke(12, random(40, 120));
+    else art.stroke(255, random(6, 20));
+    art.point(px, py);
+  }
+
+  // signature
+  art.noStroke();
+  art.fill(140);
+  art.textFont('Times New Roman');
+  art.textStyle(ITALIC);
+  art.textAlign(RIGHT, BASELINE);
+  art.textSize(max(10, w * 0.03));
+  art.text(SIGNATURE, x + w * 0.95, y + h * 0.965);
+
+  // the wall label
+  art.fill(15);
+  art.textAlign(LEFT, TOP);
+  art.textSize(frame.lineH * 0.85);
+  CAPTION.forEach((line, i) => {
+    const words = line === 'SIZE' ? `${width} x ${height} px.` : line;
+    art.textStyle(i === 0 ? ITALIC : NORMAL);
+    art.text(words, x, frame.captionTop + i * frame.lineH);
+  });
+}
+
+function sketchyStar(g, cx, cy, r) {
+  const pts = [];
+  for (let i = 0; i < 10; i++) {
+    const a = -HALF_PI + i * PI / 5;
+    const rr = i % 2 === 0 ? r : r * 0.42;
+    pts.push([cx + cos(a) * rr, cy + sin(a) * rr]);
+  }
+  g.noStroke();
+  g.fill(PINK);
+  g.beginShape();
+  for (const [px, py] of pts) g.vertex(px, py);
+  g.endShape(CLOSE);
+
+  g.noFill();
+  g.stroke(PINK);
+  for (let pass = 0; pass < 4; pass++) {
+    g.strokeWeight(random(0.8, 2));
+    g.beginShape();
+    for (const [px, py] of pts) g.vertex(px + random(-2.5, 2.5), py + random(-2.5, 2.5));
+    g.endShape(CLOSE);
+  }
+}
+
+// makes text as big as it can be without going past maxW
+function fitText(g, words, maxW, size) {
+  g.textSize(size);
+  const tw = g.textWidth(words);
+  if (tw > maxW) g.textSize(size * maxW / tw);
+}
+
+
+// ---------- the pencil sheet on top ----------
+
+function makeCover() {
+  cover = createGraphics(width, height);
+  cover.background('#d8d5cf');
+
+  // thousands of short pencil strokes, mostly one direction, some crossing
+  for (let i = 0; i < (width * height) / 40; i++) {
+    const px = random(-20, width), py = random(-20, height);
+    const len = random(8, 32);
+    const ang = random() < 0.75 ? -QUARTER_PI + random(-0.15, 0.15)
+                                : QUARTER_PI + random(-0.15, 0.15);
+    cover.stroke(random(40, 115), random(25, 75));
+    cover.strokeWeight(random(0.5, 1.4));
+    cover.line(px, py, px + cos(ang) * len, py + sin(ang) * len);
+  }
+
+  const s = min(width, height);
+  cover.noStroke();
+  cover.textFont('Times New Roman');
+  cover.textStyle(ITALIC);
+  cover.textAlign(CENTER, CENTER);
+  cover.fill(30, 230);
+  cover.textSize(s * 0.08);
+  cover.text(COVER_TEXT, width / 2, height / 2 - s * 0.03);
+  cover.fill(55, 210);
+  cover.textSize(s * 0.036);
+  cover.text(COVER_HINT, width / 2, height / 2 + s * 0.06);
+}
+
+
+// ---------- the eraser ----------
+
+function rub(x0, y0, x1, y1) {
+  const j = brush * 0.22;
+  cover.noFill();
+  cover.stroke(0);   // the eraser works through the stroke, so it has to be on
+  // a few rough passes at different strengths so the edges look crumbly, like a real eraser
+  for (let i = 0; i < 8; i++) {
+    cover.erase(255, random(70, 230));
+    cover.strokeWeight(brush * random(0.3, 0.85));
+    cover.line(x0 + random(-j, j), y0 + random(-j, j), x1 + random(-j, j), y1 + random(-j, j));
+  }
+  // little crumbs around the edge
+  for (let i = 0; i < 6; i++) {
+    const a = random(TWO_PI), d = brush * random(0.4, 0.75);
+    cover.erase(255, random(60, 160));
+    cover.strokeWeight(random(1.5, 4));
+    cover.point(x1 + cos(a) * d, y1 + sin(a) * d);
+  }
+  cover.noErase();
+  markRubbed(x0, y0, x1, y1);
+}
+
+function makeGrid() {
+  gridCols = 14;
+  gridRows = max(1, round(gridCols * frame.fullH / frame.w));
+  grid = new Array(gridCols * gridRows).fill(false);
+  rubbed = 0;
+}
+
+function markRubbed(x0, y0, x1, y1) {
+  const cw = frame.w / gridCols;
+  const ch = frame.fullH / gridRows;
+  const reach = brush * 0.6;
+  const steps = max(1, ceil(dist(x0, y0, x1, y1) / (brush * 0.3)));
+  for (let s = 0; s <= steps; s++) {
+    const px = lerp(x0, x1, s / steps);
+    const py = lerp(y0, y1, s / steps);
+    for (let c = 0; c < gridCols; c++) {
+      for (let r = 0; r < gridRows; r++) {
+        const i = r * gridCols + c;
+        if (grid[i]) continue;
+        const gx = frame.x + (c + 0.5) * cw;
+        const gy = frame.y + (r + 0.5) * ch;
+        if (dist(px, py, gx, gy) < reach + min(cw, ch) * 0.5) {
+          grid[i] = true;
+          rubbed++;
+        }
+      }
+    }
+  }
+  if (fadeStart === null && rubbed / grid.length >= REVEAL_AT) fadeStart = millis();
+}
+
+
+// ---------- extras ----------
+
+function loadArabicFont() {
+  const link = document.createElement('link');
+  link.rel = 'stylesheet';
+  link.href = 'https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/700.css';
+  const spec = '700 80px "Aref Ruqaa"';
+  const sample = ARABIC_TOP + ARABIC_BOTTOM + ARABIC_NAME;
+  link.onload = () => {
+    const timeout = new Promise(done => setTimeout(done, 5000));
+    Promise.race([document.fonts.load(spec, sample), timeout]).then(() => {
+      fontReady = document.fonts.check(spec, sample);
+      makeArt();   // redraw the hidden piece with the calligraphy font
+    });
+  };
+  document.head.appendChild(link);
+}
+
+function keyPressed() {
+  if (key === 's' || key === 'S') saveCanvas(art, 'for-adriana', 'png');
+  if (key === 'r' || key === 'R') build();
+}
+
+function windowResized() {
+  const bigChange = abs(windowWidth - width) > 1 || abs(windowHeight - height) > height * 0.15;
+  resizeCanvas(windowWidth, windowHeight);
+  if (bigChange) build();
+}
+
+// stops the phone from scrolling or zooming while she rubs
+function touchStarted() { return false; }
+function touchMoved() { return false; }
+</script></body></html>
