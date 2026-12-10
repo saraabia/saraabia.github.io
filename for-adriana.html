@@ -2,100 +2,137 @@
 <html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, user-scalable=no">
 <title>for Adriana</title>
 <meta property="og:title" content="for Adriana">
-<meta property="og:description" content="rub to reveal">
+<meta property="og:description" content="tap to begin">
 <script src="https://cdn.jsdelivr.net/npm/p5@1.11.13/lib/p5.min.js"></script>
 </head><body><script>
 // For Adriana, on her birthday.
-// A sheet of pencil shading covers the piece. Rub it away like an eraser
-// to uncover a drawing made in the style of her work.
-// Made with p5.js
+// A graphite drawing that draws itself, one pencil stroke at a time.
+// Nothing here is an image: every stroke, the paper, the lettering,
+// even the pencil sound, is made by this code. Made with p5.js.
 //
-// On a laptop: press S to save the finished piece as a PNG, R to start over.
+// Touch the drawing and drag to smudge the graphite.
+// Double tap to watch it draw again. On a laptop, press S to save it.
 
 
 // ========== THINGS YOU CAN CHANGE ==========
 
-const ARABIC_TOP = 'عيد ميلاد';    // first line of the lettering
-const ARABIC_BOTTOM = 'سعيد';       // last line of the lettering
-const ARABIC_NAME = 'أدريانا';       // her name, under the star
+const ARABIC_TOP = 'عيد ميلاد';      // first line of the lettering
+const ARABIC_BOTTOM = 'سعيد';         // last line of the lettering
+const ARABIC_NAME = 'أدريانا';         // her name, under the star
 
-const COVER_TEXT = 'for Adriana';   // written on the pencil sheet
-const COVER_HINT = 'rub to reveal';
+const INTRO_TITLE = 'for Adriana';
+const INTRO_HINT = 'tap to begin  ·  sound on';
 
 // The wall label, in the same format as her Instagram captions.
 // 'SIZE' gets swapped for the real size of the screen it's shown on.
 const CAPTION = [
   '“Happy Birthday, Adriana”',
   '2026',
-  'Code on screen.',
+  'Code and graphite on screen.',
   'SIZE',
   'From Sara, with love.'
 ];
-const SIGNATURE = 's.a.';           // small signature in the corner, like her "a.s.b"
+const SIGNATURE = 's.a.';
 
-const PINK = '#ff2e88';             // the pink from her star logo
-const INK = '#0c0c0c';              // the black of the drawing
-const CHALK = '#f3f0ea';            // the white of the lettering
-const PAPER = '#ffffff';            // the page around the drawing
+const GRAPHITE = [14, 14, 18];        // pencil color
+const PINK = [255, 46, 136];          // the pink from her star logo
+const PAPER = [245, 242, 235];        // the drawing paper
+const PAGE = [255, 255, 255];         // the page around it
 
-const REVEAL_AT = 0.6;              // once 60% is rubbed, the rest fades away by itself
+const SPEED = 1;                      // 2 = draws twice as fast, 0.5 = half as fast
+const SOUND = true;                   // pencil sound on or off
 
 
 // ========== THE CODE ==========
 
-let art;          // the hidden piece
-let cover;        // the pencil sheet on top
-let frame;        // where the drawing and its label sit on the screen
-let brush;        // eraser size
-let grid = [];    // keeps track of which parts have been rubbed
-let gridCols, gridRows, rubbed;
-let fadeStart = null;
+let frame;                 // where the drawing and its label sit
+let S;                     // size factor so it looks the same on any screen
+let state = 'intro';       // intro, sketch, drawing, burnish, pink, finish, done
 let fontReady = false;
+let fontLoaded;            // finishes when the calligraphy font is ready (or gave up)
+
+let mask;                  // 1 where the paper has to stay white (the letters)
+let inkLayer, pinkLayer;   // used to deepen the graphite and the pink at the end
+let maskLayer;
+let starPts = [];
+
+let agents = [];           // each one is a pencil
+let pinkAgents = [];
+let cell, cols, rows, ink, cap, inkTarget, inkTotal;
+let pinkInk, pinkTarget;
+let outline = [], outlineDone = 0;   // points around the letters, in drawing order
+let styles = [];
+let phaseFrame = 0;
+
 let lastX, lastY, wasPressed = false;
+let smudgeBuf;
+let audio = null;
+let lastTapTime = 0, downX = 0, downY = 0;
 
 function setup() {
   pixelDensity(Math.min(2, displayDensity()));
   const cnv = createCanvas(windowWidth, windowHeight);
-  cnv.style('touch-action', 'none');          // stops the page scrolling while she rubs
+  cnv.style('touch-action', 'none');
   document.body.style.margin = '0';
   document.body.style.overflow = 'hidden';
-  loadArabicFont();
-  build();
-}
+  document.body.style.background = 'white';
 
-function build() {
-  brush = max(26, min(width, height) * 0.075);
+  // taps are handled here so the sound is allowed to start
+  cnv.elt.addEventListener('pointerdown', onPointerDown);
+  cnv.elt.addEventListener('pointerup', onPointerUp);
+
+  smudgeBuf = document.createElement('canvas');
+  loadArabicFont();
   placeFrame();
-  makeArt();
-  makeCover();
-  makeGrid();
-  fadeStart = null;
+  drawIntro();
 }
 
 function draw() {
-  background(PAPER);
-  image(art, 0, 0, width, height);
+  if (state === 'intro' || state === 'starting') return;
 
-  // rubbing
-  if (mouseIsPressed && fadeStart === null) {
+  updateSound();
+
+  if (state === 'sketch') {
+    stepSketch();
+    if (outlineDone >= outline.length) nextPhase('drawing');
+  }
+  else if (state === 'drawing') {
+    const passes = max(1, round(2 * SPEED));
+    for (let i = 0; i < passes; i++) stepGraphite();
+    if (inkTotal >= inkTarget) nextPhase('burnish');
+  }
+  else if (state === 'burnish') {
+    // a few soft layers over everything except the letters, to deepen the black
+    tint(255, 4);
+    image(inkLayer, 0, 0, width, height);
+    noTint();
+    if (++phaseFrame > 10) nextPhase('pink');
+  }
+  else if (state === 'pink') {
+    const passes = max(1, round(2 * SPEED));
+    for (let i = 0; i < passes; i++) stepPink();
+    if (pinkInk >= pinkTarget) {
+      tint(255, 12);
+      image(pinkLayer, 0, 0, width, height);
+      noTint();
+      if (++phaseFrame > 14) nextPhase('finish');
+    }
+  }
+  else if (state === 'finish') {
+    phaseFrame++;
+    drawLabel(min(1, phaseFrame / 50));
+    if (phaseFrame === 1) drawSignature();
+    if (phaseFrame > 50) { state = 'done'; drawHint(); }
+  }
+
+  // smudging with a finger or the mouse
+  if (mouseIsPressed && state !== 'intro') {
     if (!wasPressed) { lastX = mouseX; lastY = mouseY; }
-    rub(lastX, lastY, mouseX, mouseY);
+    if (dist(lastX, lastY, mouseX, mouseY) > 0.5) smudge(lastX, lastY, mouseX, mouseY);
     lastX = mouseX;
     lastY = mouseY;
   }
   wasPressed = mouseIsPressed;
-
-  // the pencil sheet on top, fading out at the end
-  if (fadeStart === null) {
-    image(cover, 0, 0, width, height);
-  } else {
-    const a = map(millis() - fadeStart, 0, 1600, 255, 0, true);
-    if (a > 0) {
-      tint(255, a);
-      image(cover, 0, 0, width, height);
-      noTint();
-    }
-  }
 }
 
 
@@ -106,204 +143,552 @@ function placeFrame() {
   const captionH = lineH * (CAPTION.length + 1);
   const margin = min(width, height) * 0.07;
 
-  // keep the drawing the same shape as her piece (54 x 38 cm)
+  // same shape as her piece (54 x 38 cm)
   let w = width - margin * 2;
   let h = w * 54 / 38;
-  const maxH = height - margin * 2 - captionH;
+  const maxH = height - margin * 2 - captionH - lineH * 1.5;
   if (h > maxH) { h = maxH; w = h * 38 / 54; }
 
-  const x = (width - w) / 2;
-  const y = (height - (h + captionH)) / 2;
-  frame = { x, y, w, h, lineH, captionTop: y + h + lineH * 0.9, fullH: h + captionH };
+  const x = round((width - w) / 2);
+  const y = round((height - (h + captionH)) / 2);
+  frame = { x, y, w: round(w), h: round(h), lineH, captionTop: y + h + lineH * 0.9 };
+  S = frame.w / 335;
+}
+
+function drawIntro() {
+  background(PAGE);
+  drawPaper();
+  const { x, y, w, h } = frame;
+  noStroke();
+  textFont('Times New Roman');
+  textStyle(ITALIC);
+  textAlign(CENTER, CENTER);
+  fill(40);
+  textSize(w * 0.1);
+  text(INTRO_TITLE, x + w / 2, y + h * 0.46);
+  fill(120);
+  textSize(max(12, w * 0.038));
+  text(INTRO_HINT, x + w / 2, y + h * 0.54);
+}
+
+function drawPaper() {
+  const { x, y, w, h } = frame;
+  noStroke();
+  fill(PAPER);
+  rect(x, y, w, h);
+  // paper grain
+  strokeWeight(1);
+  for (let i = 0; i < (w * h) / 18; i++) {
+    stroke(random() < 0.5 ? 0 : 255, random(4, 14));
+    point(random(x, x + w), random(y, y + h));
+  }
 }
 
 
-// ---------- the hidden piece ----------
+// ---------- starting a drawing ----------
 
-function makeArt() {
-  art = createGraphics(width, height);
-  art.background(PAPER);
+function begin() {
+  placeFrame();
+  background(PAGE);
+  drawPaper();
+  buildLettering();
+  buildOutline();
+  buildAgents();
+  state = 'sketch';
+  phaseFrame = 0;
+}
+
+function nextPhase(name) {
+  state = name;
+  phaseFrame = 0;
+}
+
+// the letters, star and name, drawn onto any layer
+function drawLettering(g) {
   const { x, y, w, h } = frame;
   const cx = x + w / 2;
+  g.noStroke();
+  g.textFont(fontReady ? 'Aref Ruqaa' : 'serif');
+  g.textStyle(BOLD);
+  g.textAlign(CENTER, BASELINE);
+  fitText(g, ARABIC_TOP, w * 0.88, h * 0.24);
+  g.text(ARABIC_TOP, cx, y + h * 0.27);
+  fitText(g, ARABIC_BOTTOM, w * 0.78, h * 0.28);
+  g.text(ARABIC_BOTTOM, cx, y + h * 0.87);
+  fitText(g, ARABIC_NAME, w * 0.36, h * 0.065);
+  g.text(ARABIC_NAME, cx, y + h * 0.655);
+  g.beginShape();
+  for (const [px, py] of starPts) g.vertex(px, py);
+  g.endShape(CLOSE);
+}
 
-  // black ground with a little pencil texture in it
-  art.noStroke();
-  art.fill(INK);
-  art.rect(x, y, w, h);
-  art.strokeWeight(1);
-  for (let i = 0; i < (w * h) / 60; i++) {
-    const px = random(x, x + w - 14), py = random(y, y + h - 10);
-    art.stroke(random(18, 40), random(30, 90));
-    art.line(px, py, px + random(4, 14), py + random(3, 10));
+function buildLettering() {
+  const { x, y, w, h } = frame;
+
+  // the star, slightly uneven like it was drawn by hand
+  starPts = [];
+  const cx = x + w / 2, cy = y + h * 0.49, r = w * 0.16;
+  for (let i = 0; i < 10; i++) {
+    const a = -HALF_PI + i * PI / 5;
+    const rr = (i % 2 === 0 ? r : r * 0.42) * random(0.97, 1.03);
+    starPts.push([cx + cos(a) * rr, cy + sin(a) * rr]);
   }
 
-  // the lettering
-  art.noStroke();
-  art.fill(CHALK);
-  art.textFont(fontReady ? 'Aref Ruqaa' : 'serif');
-  art.textStyle(BOLD);
-  art.textAlign(CENTER, BASELINE);
-  fitText(art, ARABIC_TOP, w * 0.88, h * 0.24);
-  art.text(ARABIC_TOP, cx, y + h * 0.27);
-  fitText(art, ARABIC_BOTTOM, w * 0.78, h * 0.28);
-  art.text(ARABIC_BOTTOM, cx, y + h * 0.87);
+  // mask: which pixels the pencils have to leave white
+  if (!maskLayer || maskLayer.width !== width || maskLayer.height !== height) {
+    maskLayer = createGraphics(width, height);
+    maskLayer.pixelDensity(1);
+  }
+  const m = maskLayer;
+  m.background(0);
+  m.fill(255);
+  drawLettering(m);
+  m.loadPixels();
+  mask = new Uint8Array(width * height);
+  for (let i = 0; i < width * height; i++) mask[i] = m.pixels[i * 4] > 90 ? 1 : 0;
 
-  // the star, gone over a few times like a pencil would
-  sketchyStar(art, cx, y + h * 0.49, w * 0.16);
+  // layer used to deepen the black at the end, with the letters cut out
+  inkLayer = freshLayer(inkLayer);
+  inkLayer.noStroke();
+  inkLayer.fill(GRAPHITE);
+  inkLayer.rect(x, y, w, h);
+  inkLayer.erase();
+  drawLettering(inkLayer);
+  inkLayer.noErase();
 
-  // her name under the star
-  art.noStroke();
-  art.fill(CHALK);
-  fitText(art, ARABIC_NAME, w * 0.36, h * 0.065);
-  art.text(ARABIC_NAME, cx, y + h * 0.655);
+  // layer used to make the pink star solid at the end
+  pinkLayer = freshLayer(pinkLayer);
+  pinkLayer.noStroke();
+  pinkLayer.fill(PINK);
+  pinkLayer.beginShape();
+  for (const [px, py] of starPts) pinkLayer.vertex(px, py);
+  pinkLayer.endShape(CLOSE);
+}
 
-  // graphite grain over the whole drawing so the white looks drawn, not printed
-  art.strokeWeight(1);
-  for (let i = 0; i < (w * h) / 14; i++) {
-    const px = random(x, x + w), py = random(y, y + h);
-    if (random() < 0.7) art.stroke(12, random(40, 120));
-    else art.stroke(255, random(6, 20));
-    art.point(px, py);
+// reuses a layer if it's the right size, otherwise makes a new one
+function freshLayer(g) {
+  if (!g || g.width !== width || g.height !== height) g = createGraphics(width, height);
+  g.clear();
+  return g;
+}
+
+function masked(px, py) {
+  const xi = px | 0, yi = py | 0;
+  if (xi < 0 || yi < 0 || xi >= width || yi >= height) return true;
+  return mask[yi * width + xi] === 1;
+}
+
+
+// ---------- the first light sketch of the letters ----------
+
+// finds every point just outside the letters, then orders them
+// line by line, right to left, the way Arabic is written
+function buildOutline() {
+  const { x, y, w, h } = frame;
+  const bands = [y + h * 0.36, y + h * 0.6, y + h * 0.72];
+  const pts = [];
+  for (let py = y + 1; py < y + h - 1; py++) {
+    for (let px = x + 1; px < x + w - 1; px++) {
+      const i = py * width + px;
+      if (mask[i]) continue;
+      if (mask[i - 1] || mask[i + 1] || mask[i - width] || mask[i + width]) {
+        let band = 0;
+        while (band < bands.length && py > bands[band]) band++;
+        pts.push([px, py, band * 100000 - px + random(-6, 6)]);
+      }
+    }
+  }
+  pts.sort((a, b) => a[2] - b[2]);
+  outline = pts;
+  outlineDone = 0;
+}
+
+function stepSketch() {
+  const ctx = drawingContext;
+  const perFrame = ceil(outline.length / (200 / SPEED));
+  const end = min(outline.length, outlineDone + perFrame);
+  ctx.save();
+  ctx.lineCap = 'round';
+  ctx.lineWidth = 0.9;
+  ctx.strokeStyle = `rgba(${GRAPHITE[0]},${GRAPHITE[1]},${GRAPHITE[2]},0.45)`;
+  ctx.beginPath();
+  for (let i = outlineDone; i < end; i++) {
+    const [px, py] = outline[i];
+    const jx = random(-0.7, 0.7), jy = random(-0.7, 0.7);
+    ctx.moveTo(px + jx, py + jy);
+    ctx.lineTo(px + jx + random(-1.2, 1.2), py + jy + random(-1.2, 1.2));
+  }
+  ctx.stroke();
+  ctx.restore();
+  outlineDone = end;
+}
+
+
+// ---------- the pencils ----------
+
+function buildAgents() {
+  const { x, y, w, h } = frame;
+
+  // a grid that keeps track of how dark each part is, so the shading stays even
+  cell = max(8, round(10 * S));
+  cols = ceil(w / cell);
+  rows = ceil(h / cell);
+  ink = new Float32Array(cols * rows);
+  cap = new Float32Array(cols * rows);
+  for (let py = y; py < y + h; py++) {
+    for (let px = x; px < x + w; px++) {
+      if (!mask[py * width + px]) cap[cellIndex(px, py)]++;
+    }
+  }
+  let free = 0;
+  for (let i = 0; i < cap.length; i++) free += cap[i];
+  inkTarget = free * 2.7;
+
+  // pencil colors and widths, prepared once so drawing stays fast on phones
+  styles = [];
+  for (let ai = 0; ai < 9; ai++) styles.push(`rgba(${GRAPHITE[0]},${GRAPHITE[1]},${GRAPHITE[2]},${(ai + 0.5) * 0.055})`);
+  inkTotal = 0;
+
+  agents = [];
+  const n = constrain(round((w * h) / 230), 250, 3500);
+  for (let i = 0; i < n; i++) {
+    const a = {};
+    newStroke(a);
+    a.len = random(a.total);    // start them at different points
+    agents.push(a);
   }
 
-  // signature
-  art.noStroke();
-  art.fill(140);
-  art.textFont('Times New Roman');
-  art.textStyle(ITALIC);
-  art.textAlign(RIGHT, BASELINE);
-  art.textSize(max(10, w * 0.03));
-  art.text(SIGNATURE, x + w * 0.95, y + h * 0.965);
+  // pink pencils for the star
+  pinkInk = 0;
+  const r = w * 0.16;
+  pinkTarget = 5 * r * r * 0.42 * sin(PI / 5) * 2.2;
+  pinkAgents = [];
+  for (let i = 0; i < 90; i++) {
+    const a = {};
+    newPinkStroke(a);
+    pinkAgents.push(a);
+  }
+}
 
-  // the wall label
-  art.fill(15);
-  art.textAlign(LEFT, TOP);
-  art.textSize(frame.lineH * 0.85);
+function cellIndex(px, py) {
+  const c = constrain(floor((px - frame.x) / cell), 0, cols - 1);
+  const r = constrain(floor((py - frame.y) / cell), 0, rows - 1);
+  return r * cols + c;
+}
+
+function progress() {
+  return inkTotal / inkTarget;
+}
+
+// the "hand" wanders around the page, so the drawing builds up area by area
+// first it works down the page, then comes back up with a second, crossing layer
+function handPosition() {
+  const p = constrain(progress(), 0, 1);
+  const v = p < 0.55 ? p / 0.55 : 1 - (p - 0.55) / 0.45;
+  return {
+    x: frame.x + frame.w * (0.5 + 0.42 * sin(p * TWO_PI * 5)),
+    y: frame.y + frame.h * (0.05 + 0.9 * v)
+  };
+}
+
+// picks where the next stroke starts: near the hand, in the lightest spot it can find there
+function spawnPoint() {
+  const inside = (px, py) =>
+    px >= frame.x && px < frame.x + frame.w && py >= frame.y && py < frame.y + frame.h && !masked(px, py);
+
+  // now and then a stray stroke somewhere else, so nothing gets left behind
+  if (random() < 0.08) {
+    for (let k = 0; k < 10; k++) {
+      const px = random(frame.x, frame.x + frame.w), py = random(frame.y, frame.y + frame.h);
+      if (inside(px, py)) return [px, py];
+    }
+  }
+  const hand = handPosition();
+  const spread = frame.w * 0.16;
+  let best = null, bestScore = Infinity;
+  for (let k = 0; k < 8; k++) {
+    const px = hand.x + randomGaussian() * spread;
+    const py = hand.y + randomGaussian() * spread;
+    if (!inside(px, py)) continue;
+    const c = cellIndex(px, py);
+    const score = ink[c] / max(1, cap[c]);
+    if (score < bestScore) { bestScore = score; best = [px, py]; }
+  }
+  return best || [random(frame.x, frame.x + frame.w), random(frame.y, frame.y + frame.h)];
+}
+
+function newStroke(a) {
+  const [px, py] = spawnPoint();
+  a.x = px;
+  a.y = py;
+  // mostly one direction like a right-handed artist, cross-hatching later on
+  const cross = progress() > 0.55 && random() < 0.5;
+  a.ang = (cross ? QUARTER_PI : -QUARTER_PI) + random(-0.2, 0.2);
+  a.total = random(10, 34) * S;
+  a.len = a.total;
+  a.wi = floor(random(3));            // thin, medium or thick
+  a.alpha = random(0.1, 0.3);
+  a.cluster = floor(random(4, 14));   // how many strokes it lays side by side
+}
+
+const WIDTHS = [0.7, 1.1, 1.6];
+
+function stepGraphite() {
+  const ctx = drawingContext;
+  const { x, y, w, h } = frame;
+  const step = 2.2 * S;
+  const depth = 0.55 + 0.6 * min(1, progress());   // later layers press harder
+  const buckets = [];
+  for (let i = 0; i < 27; i++) buckets.push([]);
+
+  for (const a of agents) {
+    const nx = a.x + cos(a.ang) * step;
+    const ny = a.y + sin(a.ang) * step;
+    if (!masked(a.x, a.y) && !masked(nx, ny)) {
+      // lighter at the start and end of each stroke, like real pencil pressure
+      const t = constrain(1 - a.len / a.total, 0, 1);
+      const al = a.alpha * depth * (0.3 + 0.7 * sin(PI * t));
+      const ai = min(8, floor(al / 0.055));
+      buckets[ai * 3 + a.wi].push(a.x, a.y, nx, ny);
+      const amount = step * WIDTHS[a.wi] * al;
+      ink[cellIndex(nx, ny)] += amount;
+      inkTotal += amount;
+    }
+    a.x = nx;
+    a.y = ny;
+    a.ang += random(-0.008, 0.008);
+    a.len -= step;
+    if (a.len <= 0) {
+      if (a.cluster-- > 0) {
+        // next stroke right beside this one, going back the other way
+        const gap = random(1.4, 3.2) * S;
+        a.x += cos(a.ang + HALF_PI) * gap;
+        a.y += sin(a.ang + HALF_PI) * gap;
+        a.ang += PI + random(-0.06, 0.06);
+        a.total = random(10, 34) * S;
+        a.len = a.total;
+      } else {
+        newStroke(a);
+      }
+    }
+  }
+
+  // draw all strokes of the same shade together, which is much faster
+  ctx.save();
+  ctx.beginPath();
+  ctx.rect(x, y, w, h);
+  ctx.clip();
+  ctx.lineCap = 'round';
+  for (let i = 0; i < buckets.length; i++) {
+    const b = buckets[i];
+    if (!b.length) continue;
+    ctx.strokeStyle = styles[floor(i / 3)];
+    ctx.lineWidth = WIDTHS[i % 3];
+    ctx.beginPath();
+    for (let k = 0; k < b.length; k += 4) {
+      ctx.moveTo(b[k], b[k + 1]);
+      ctx.lineTo(b[k + 2], b[k + 3]);
+    }
+    ctx.stroke();
+  }
+  ctx.restore();
+}
+
+function newPinkStroke(a) {
+  const [cx, cy] = [frame.x + frame.w / 2, frame.y + frame.h * 0.49];
+  const r = frame.w * 0.16;
+  a.x = cx + random(-r, r);
+  a.y = cy + random(-r, r);
+  a.ang = -QUARTER_PI * 1.3 + random(-0.25, 0.25) + (random() < 0.3 ? HALF_PI : 0);
+  a.total = random(8, 26) * S;
+  a.len = a.total;
+  a.w = random(0.8, 1.8);
+  a.alpha = random(0.25, 0.5);
+}
+
+function stepPink() {
+  const ctx = drawingContext;
+  const step = 2.4 * S;
+  ctx.save();
+  ctx.beginPath();
+  starPts.forEach(([px, py], i) => (i ? ctx.lineTo(px, py) : ctx.moveTo(px, py)));
+  ctx.closePath();
+  ctx.clip();
+  ctx.lineCap = 'round';
+  for (const a of pinkAgents) {
+    const nx = a.x + cos(a.ang) * step;
+    const ny = a.y + sin(a.ang) * step;
+    const t = 1 - a.len / a.total;
+    const al = a.alpha * (0.4 + 0.6 * sin(PI * constrain(t, 0, 1)));
+    ctx.strokeStyle = `rgba(${PINK[0]},${PINK[1]},${PINK[2]},${al})`;
+    ctx.lineWidth = a.w;
+    ctx.beginPath();
+    ctx.moveTo(a.x, a.y);
+    ctx.lineTo(nx, ny);
+    ctx.stroke();
+    pinkInk += step * a.w * al * 0.55;   // roughly the share that lands inside the star
+    a.x = nx;
+    a.y = ny;
+    a.len -= step;
+    if (a.len <= 0) newPinkStroke(a);
+  }
+  ctx.restore();
+}
+
+
+// ---------- finishing touches ----------
+
+function drawSignature() {
+  const { x, y, w, h } = frame;
+  noStroke();
+  fill(130);
+  textFont('Times New Roman');
+  textStyle(ITALIC);
+  textAlign(RIGHT, BASELINE);
+  textSize(max(10, w * 0.03));
+  text(SIGNATURE, x + w * 0.95, y + h * 0.965);
+}
+
+function drawLabel(amount) {
+  const { x, w, lineH, captionTop } = frame;
+  noStroke();
+  fill(PAGE);
+  rect(x - 2, captionTop - 2, w + 4, lineH * CAPTION.length + 4);
+  fill(15, 255 * amount);
+  textFont('Times New Roman');
+  textAlign(LEFT, TOP);
+  textSize(lineH * 0.85);
   CAPTION.forEach((line, i) => {
     const words = line === 'SIZE' ? `${width} x ${height} px.` : line;
-    art.textStyle(i === 0 ? ITALIC : NORMAL);
-    art.text(words, x, frame.captionTop + i * frame.lineH);
+    textStyle(i === 0 ? ITALIC : NORMAL);
+    text(words, x, captionTop + i * lineH);
   });
 }
 
-function sketchyStar(g, cx, cy, r) {
-  const pts = [];
-  for (let i = 0; i < 10; i++) {
-    const a = -HALF_PI + i * PI / 5;
-    const rr = i % 2 === 0 ? r : r * 0.42;
-    pts.push([cx + cos(a) * rr, cy + sin(a) * rr]);
-  }
-  g.noStroke();
-  g.fill(PINK);
-  g.beginShape();
-  for (const [px, py] of pts) g.vertex(px, py);
-  g.endShape(CLOSE);
+function drawHint() {
+  const { x, lineH, captionTop } = frame;
+  const hy = captionTop + lineH * (CAPTION.length + 0.6);
+  if (hy + lineH > height) return;
+  noStroke();
+  fill(165);
+  textFont('Times New Roman');
+  textStyle(ITALIC);
+  textAlign(LEFT, TOP);
+  textSize(lineH * 0.75);
+  text('touch to smudge  ·  double tap to draw it again', x, hy);
+}
 
-  g.noFill();
-  g.stroke(PINK);
-  for (let pass = 0; pass < 4; pass++) {
-    g.strokeWeight(random(0.8, 2));
-    g.beginShape();
-    for (const [px, py] of pts) g.vertex(px + random(-2.5, 2.5), py + random(-2.5, 2.5));
-    g.endShape(CLOSE);
+
+// ---------- smudging ----------
+
+function smudge(x0, y0, x1, y1) {
+  const ctx = drawingContext;
+  const src = ctx.canvas;
+  const pd = pixelDensity();
+  const r = round(16 * S);
+  const size = r * 2 * pd;
+  if (smudgeBuf.width !== size) { smudgeBuf.width = size; smudgeBuf.height = size; }
+  const b = smudgeBuf.getContext('2d');
+  const steps = max(1, ceil(dist(x0, y0, x1, y1) / (r * 0.3)));
+  for (let i = 1; i <= steps; i++) {
+    const ax = lerp(x0, x1, (i - 1) / steps), ay = lerp(y0, y1, (i - 1) / steps);
+    const bx = lerp(x0, x1, i / steps), by = lerp(y0, y1, i / steps);
+    // pick up the graphite under the finger...
+    b.clearRect(0, 0, size, size);
+    b.drawImage(src, (ax - r) * pd, (ay - r) * pd, size, size, 0, 0, size, size);
+    // ...and drag it along, softly
+    ctx.save();
+    ctx.beginPath();
+    ctx.arc(bx, by, r * 0.8, 0, TWO_PI);
+    ctx.clip();
+    ctx.globalAlpha = 0.45;
+    ctx.drawImage(smudgeBuf, 0, 0, size, size, bx - r, by - r, r * 2, r * 2);
+    ctx.restore();
   }
 }
 
-// makes text as big as it can be without going past maxW
+
+// ---------- taps ----------
+
+function onPointerDown(e) {
+  downX = e.clientX;
+  downY = e.clientY;
+  if (state === 'intro') {
+    state = 'starting';
+    startSound();
+    const wait = new Promise(done => setTimeout(done, 2500));
+    Promise.race([fontLoaded, wait]).then(begin);
+  }
+}
+
+function onPointerUp(e) {
+  if (dist(downX, downY, e.clientX, e.clientY) > 10) return;
+  const now = millis();
+  if (state !== 'intro' && state !== 'starting' && now - lastTapTime < 320) {
+    lastTapTime = 0;
+    begin();
+    return;
+  }
+  lastTapTime = now;
+}
+
+
+// ---------- pencil sound, made from filtered noise ----------
+
+function startSound() {
+  if (!SOUND || audio) return;
+  try {
+    const ac = new (window.AudioContext || window.webkitAudioContext)();
+    const buf = ac.createBuffer(1, ac.sampleRate * 2, ac.sampleRate);
+    const data = buf.getChannelData(0);
+    for (let i = 0; i < data.length; i++) data[i] = Math.random() * 2 - 1;
+    const noiseSrc = ac.createBufferSource();
+    noiseSrc.buffer = buf;
+    noiseSrc.loop = true;
+    const band = ac.createBiquadFilter();
+    band.type = 'bandpass';
+    band.frequency.value = 3500;
+    band.Q.value = 0.8;
+    const high = ac.createBiquadFilter();
+    high.type = 'highpass';
+    high.frequency.value = 1400;
+    const gain = ac.createGain();
+    gain.gain.value = 0;
+    noiseSrc.connect(band);
+    band.connect(high);
+    high.connect(gain);
+    gain.connect(ac.destination);
+    noiseSrc.start();
+    ac.resume();
+    audio = { ac, band, gain };
+  } catch (err) {
+    audio = null;
+  }
+}
+
+function updateSound() {
+  if (!audio) return;
+  const now = audio.ac.currentTime;
+  let level = 0;
+  if (state === 'sketch' || state === 'drawing' || state === 'pink') {
+    // back-and-forth hatching rhythm, a little uneven
+    const stroke = 0.45 + 0.55 * abs(sin(millis() * 0.012));
+    level = 0.05 * stroke * random(0.7, 1);
+    if (state === 'pink') level *= 0.7;
+    if (state === 'sketch') level *= 0.6;
+  }
+  audio.gain.gain.setTargetAtTime(level, now, 0.03);
+  audio.band.frequency.setTargetAtTime(random(2800, 4600), now, 0.05);
+}
+
+
+// ---------- extras ----------
+
 function fitText(g, words, maxW, size) {
   g.textSize(size);
   const tw = g.textWidth(words);
   if (tw > maxW) g.textSize(size * maxW / tw);
 }
-
-
-// ---------- the pencil sheet on top ----------
-
-function makeCover() {
-  cover = createGraphics(width, height);
-  cover.background('#d8d5cf');
-
-  // thousands of short pencil strokes, mostly one direction, some crossing
-  for (let i = 0; i < (width * height) / 40; i++) {
-    const px = random(-20, width), py = random(-20, height);
-    const len = random(8, 32);
-    const ang = random() < 0.75 ? -QUARTER_PI + random(-0.15, 0.15)
-                                : QUARTER_PI + random(-0.15, 0.15);
-    cover.stroke(random(40, 115), random(25, 75));
-    cover.strokeWeight(random(0.5, 1.4));
-    cover.line(px, py, px + cos(ang) * len, py + sin(ang) * len);
-  }
-
-  const s = min(width, height);
-  cover.noStroke();
-  cover.textFont('Times New Roman');
-  cover.textStyle(ITALIC);
-  cover.textAlign(CENTER, CENTER);
-  cover.fill(30, 230);
-  cover.textSize(s * 0.08);
-  cover.text(COVER_TEXT, width / 2, height / 2 - s * 0.03);
-  cover.fill(55, 210);
-  cover.textSize(s * 0.036);
-  cover.text(COVER_HINT, width / 2, height / 2 + s * 0.06);
-}
-
-
-// ---------- the eraser ----------
-
-function rub(x0, y0, x1, y1) {
-  const j = brush * 0.22;
-  cover.noFill();
-  cover.stroke(0);   // the eraser works through the stroke, so it has to be on
-  // a few rough passes at different strengths so the edges look crumbly, like a real eraser
-  for (let i = 0; i < 8; i++) {
-    cover.erase(255, random(70, 230));
-    cover.strokeWeight(brush * random(0.3, 0.85));
-    cover.line(x0 + random(-j, j), y0 + random(-j, j), x1 + random(-j, j), y1 + random(-j, j));
-  }
-  // little crumbs around the edge
-  for (let i = 0; i < 6; i++) {
-    const a = random(TWO_PI), d = brush * random(0.4, 0.75);
-    cover.erase(255, random(60, 160));
-    cover.strokeWeight(random(1.5, 4));
-    cover.point(x1 + cos(a) * d, y1 + sin(a) * d);
-  }
-  cover.noErase();
-  markRubbed(x0, y0, x1, y1);
-}
-
-function makeGrid() {
-  gridCols = 14;
-  gridRows = max(1, round(gridCols * frame.fullH / frame.w));
-  grid = new Array(gridCols * gridRows).fill(false);
-  rubbed = 0;
-}
-
-function markRubbed(x0, y0, x1, y1) {
-  const cw = frame.w / gridCols;
-  const ch = frame.fullH / gridRows;
-  const reach = brush * 0.6;
-  const steps = max(1, ceil(dist(x0, y0, x1, y1) / (brush * 0.3)));
-  for (let s = 0; s <= steps; s++) {
-    const px = lerp(x0, x1, s / steps);
-    const py = lerp(y0, y1, s / steps);
-    for (let c = 0; c < gridCols; c++) {
-      for (let r = 0; r < gridRows; r++) {
-        const i = r * gridCols + c;
-        if (grid[i]) continue;
-        const gx = frame.x + (c + 0.5) * cw;
-        const gy = frame.y + (r + 0.5) * ch;
-        if (dist(px, py, gx, gy) < reach + min(cw, ch) * 0.5) {
-          grid[i] = true;
-          rubbed++;
-        }
-      }
-    }
-  }
-  if (fadeStart === null && rubbed / grid.length >= REVEAL_AT) fadeStart = millis();
-}
-
-
-// ---------- extras ----------
 
 function loadArabicFont() {
   const link = document.createElement('link');
@@ -311,28 +696,32 @@ function loadArabicFont() {
   link.href = 'https://cdn.jsdelivr.net/npm/@fontsource/aref-ruqaa@5/700.css';
   const spec = '700 80px "Aref Ruqaa"';
   const sample = ARABIC_TOP + ARABIC_BOTTOM + ARABIC_NAME;
-  link.onload = () => {
-    const timeout = new Promise(done => setTimeout(done, 5000));
-    Promise.race([document.fonts.load(spec, sample), timeout]).then(() => {
-      fontReady = document.fonts.check(spec, sample);
-      makeArt();   // redraw the hidden piece with the calligraphy font
-    });
-  };
+  fontLoaded = new Promise(finished => {
+    link.onload = () => {
+      const timeout = new Promise(done => setTimeout(done, 5000));
+      Promise.race([document.fonts.load(spec, sample), timeout]).then(() => {
+        fontReady = document.fonts.check(spec, sample);
+        finished();
+      });
+    };
+    link.onerror = finished;
+  });
   document.head.appendChild(link);
 }
 
 function keyPressed() {
-  if (key === 's' || key === 'S') saveCanvas(art, 'for-adriana', 'png');
-  if (key === 'r' || key === 'R') build();
+  if (key === 's' || key === 'S') saveCanvas('for-adriana', 'png');
 }
 
 function windowResized() {
   const bigChange = abs(windowWidth - width) > 1 || abs(windowHeight - height) > height * 0.15;
+  if (!bigChange) return;
   resizeCanvas(windowWidth, windowHeight);
-  if (bigChange) build();
+  placeFrame();
+  if (state === 'intro') drawIntro();
+  else if (state !== 'starting') begin();
 }
 
-// stops the phone from scrolling or zooming while she rubs
 function touchStarted() { return false; }
 function touchMoved() { return false; }
 </script></body></html>
