@@ -1,0 +1,476 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Shore Capital portfolio case</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Space+Grotesk:wght@500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#07130d);--ink:light-dark(#0b0b10,#e8f4ec);--mute:light-dark(#4b525b,#9db4a6);--mist:light-dark(#eafaf2,#0c2117);--line:light-dark(#d5e5db,#1c3829);--green:#00a862;--on:#03140b;--deep:light-dark(#00744a,#45dc9c);--card:light-dark(#ffffff,#0a1b12)}
+:root[data-theme=light]{color-scheme:light}:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 Inter,system-ui,-apple-system,Segoe UI,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Space Grotesk",Inter,system-ui,sans-serif;font-weight:500;line-height:1.05;margin:0}
+h2{font-size:clamp(28px,3.6vw,40px);max-width:24ch}h3{font-size:20px;line-height:1.2}
+p{margin:0 0 12px;max-width:68ch}a{color:var(--deep)}
+.band{padding-block:clamp(28px,4vw,64px);padding-left:max(5vw,16px);padding-right:max(5vw,16px)}
+.wrap{max-width:1240px;margin:0 auto}.mute{color:var(--mute)}.small{font-size:14px}
+pre,.scroll{overflow-x:auto}html{scroll-padding-top:72px}
+button,input,select,textarea{font:inherit;color:inherit}button:focus-visible,input:focus-visible,select:focus-visible,textarea:focus-visible,a:focus-visible{outline:3px solid var(--deep);outline-offset:2px}
+@media(max-width:600px){table{font-size:13px}.stack thead{display:none}.stack tr{display:grid;padding-block:10px}.stack td{display:flow-root;border:0;padding:3px 0;padding-inline-start:8em;text-align:start}.stack td::before{content:attr(data-l);float:inline-start;width:7.5em;margin-inline-start:-8em;white-space:normal;color:var(--mute)}.stack td:empty{display:none}}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<script>new MutationObserver(()=>{for(const c of document.querySelectorAll('.stack td:not([data-l])')){let i=0,p=c;while(p=p.previousElementSibling)i+=p.colSpan;c.dataset.l=c.closest('table').rows[0].cells[i]?.textContent||''}}).observe(document,{childList:true,subtree:true})</script>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;gap:8px 24px;align-items:baseline;justify-content:space-between;padding-block:18px;border-bottom:1px solid var(--line)}
+.top b{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:17px}
+nav.scroll{display:flex;gap:4px;white-space:nowrap}
+nav a{padding:10px 12px;border-radius:8px;text-decoration:none;color:var(--ink);font-size:15px}
+nav a:hover{background:var(--mist)}
+.note{font-size:13px;color:var(--mute);padding-block:10px;border-bottom:1px solid var(--line)}
+</style>
+<header class="band" style="padding-block:0">
+  <div class="wrap top">
+    <b>Shore Capital × Ramp</b>
+    <nav class="scroll" aria-label="Sections">
+      <a href="#model">Model</a><a href="#portfolio">Portfolio</a><a href="#plan">Plan</a><a href="#memo">Memo</a><a href="#method">Method</a>
+    </nav>
+  </div>
+  <div class="wrap note">Independent work sample by Sara Abia for Ramp's Partner Development Representative, Private Equity role. Not affiliated with or reviewed by Ramp or Shore Capital Partners. Company figures are estimates built from public information, December 2026.</div>
+</header>
+
+<style>
+.hero{background:var(--green);color:var(--on)}
+.lead{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(28px,5vw,72px);align-items:center}
+.hero h1{font-size:clamp(32px,4.4vw,52px);max-width:17ch}
+.hero p{font-size:17px;margin-top:18px;color:var(--on)}
+.hero .fine{font-size:14px;margin-top:14px}
+.bridge>div{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 16px;align-items:baseline;border-top:2px solid var(--on);padding:12px 0}
+.bridge i{font-style:normal;font-size:15px}
+.bridge i em{display:block;font-style:normal;font-size:13px;opacity:.8}
+.bridge strong{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:clamp(24px,3vw,34px);line-height:1.1;font-variant-numeric:tabular-nums}
+.bridge .last{grid-template-columns:minmax(0,1fr);border-top-width:4px}
+.bridge .last strong{font-size:clamp(68px,10vw,132px);line-height:.9;letter-spacing:-.02em;margin-top:6px}
+@media(max-width:760px){.lead{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band hero" id="top">
+  <div class="wrap lead">
+    <div>
+      <h1 id="h-title">Shore's portfolio could gain about $17M a year in EBITDA by running spend on Ramp</h1>
+      <p>Shore buys and builds. Every add-on arrives with its own cards, its own bill-pay inbox and its own approval habits. Ramp makes the finance stack the one thing a new acquisition never has to integrate.</p>
+      <p class="fine" id="h-evlab">Current settings: 5% savings on indirect spend of 10% of revenue, 7.0x exit multiple, every mapped platform on Ramp. Change any of it in the model below.</p>
+    </div>
+    <div class="bridge" id="steps"><div><i>Estimated revenue<em>59 platforms</em></i><strong>$3.4B</strong></div><div><i>Indirect spend<em>× 10% of revenue, can run through Ramp</em></i><strong>$341M</strong></div><div><i>Savings each year<em>× 5% saved, goes straight to EBITDA</em></i><strong>$17M</strong></div><div class="last"><i>Added enterprise value at exit<em>× 7.0x EBITDA multiple</em></i><strong>$119M</strong></div></div>
+  </div>
+</section>
+
+<style>
+.model .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:clamp(24px,4vw,56px)}
+.ctl{display:grid;gap:18px;margin-top:20px}
+.ctl label{display:grid;gap:6px;font-weight:500}
+.ctl .row{display:flex;justify-content:space-between;gap:12px}
+.ctl output{font-family:"Space Grotesk",sans-serif;font-weight:600;color:var(--deep)}
+.ctl small{font-weight:400;color:var(--mute);font-size:13px}
+input[type=range]{width:100%;height:44px;accent-color:var(--green)}
+.pre{display:flex;flex-wrap:wrap;gap:8px;margin-top:20px}
+.pre button,.btn{min-height:44px;padding:8px 16px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer;font-weight:500}
+.pre button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.kpis{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));border-top:1px solid var(--line)}
+.kpis div{padding:18px 16px 18px 0;border-bottom:1px solid var(--line)}
+.kpis strong{display:block;font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:clamp(28px,3.4vw,40px);line-height:1.1}
+.kpis div:first-child strong{color:var(--deep)}
+.mix{margin-top:28px}
+.mix .r{display:grid;grid-template-columns:9em minmax(0,1fr) 5em;gap:10px;align-items:center;padding:7px 0;font-size:15px}
+.mix .bar{height:14px;background:var(--mist);border-radius:4px;overflow:hidden}
+.mix .bar b{display:block;height:100%;background:var(--green)}
+.mix .r span:last-child{text-align:end;font-variant-numeric:tabular-nums}
+@media(max-width:860px){.model .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band model" id="model">
+  <div class="wrap">
+    <div>
+      <h2>Move four levers and the case rebuilds itself</h2>
+      <p class="mute" style="margin-top:14px">Defaults use Ramp's published average savings, a conservative indirect spend share and the latest middle-market exit multiple. Every number on the page follows these settings.</p>
+      <div class="pre" role="group" aria-label="Presets">
+        <button type="button" data-p="con">Conservative</button>
+        <button type="button" data-p="base" aria-pressed="true">Base</button>
+        <button type="button" data-p="up">Upside</button>
+      </div>
+      <div class="ctl">
+        <label for="sav"><span class="row">Savings on spend run through Ramp <output id="o-sav"></output></span>
+          <input type="range" id="sav" min="1" max="8" step="0.5" value="5"><small>Ramp's published average is 5% or more</small></label>
+        <label for="addr"><span class="row">Indirect spend as a share of revenue <output id="o-addr"></output></span>
+          <input type="range" id="addr" min="4" max="18" step="1" value="10"><small>Supplies, fleet, travel, software, vendors. Excludes payroll and cost of goods</small></label>
+        <label for="adopt"><span class="row">Platforms rolled out <output id="o-adopt"></output></span>
+          <input type="range" id="adopt" min="10" max="100" step="5" value="100"><small>Share of mapped platforms running on Ramp</small></label>
+        <label for="mult"><span class="row">Exit multiple <output id="o-mult"></output></span>
+          <input type="range" id="mult" min="5" max="12" step="0.1" value="7"><small>GF Data's Q2 2026 middle-market average was 7.0x EBITDA</small></label>
+      </div>
+    </div>
+    <div>
+      <div class="kpis" id="kpis"></div>
+      <div class="mix">
+        <h3>Where the savings sit, by Shore fund</h3>
+        <div id="mix" style="margin-top:12px"></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.port{background:var(--mist)}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:22px 0 16px}
+.tools input,.tools select{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px}
+.tools input{flex:1 1 220px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chips button{min-height:44px;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);cursor:pointer}
+.chips button[aria-pressed=true]{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+table{width:100%;border-collapse:collapse;background:var(--card)}
+th,td{padding:10px 12px;border-bottom:1px solid var(--line);text-align:start;vertical-align:top}
+th{font-size:13px;font-weight:600;color:var(--mute);background:var(--card)}
+td.n,th.n{text-align:end;font-variant-numeric:tabular-nums}
+td .d{display:block;font-size:13px;color:var(--mute)}
+.tag{display:inline-block;font-size:12px;font-weight:600;background:var(--green);color:var(--on);border-radius:999px;padding:1px 8px;margin-inline-start:6px;vertical-align:1px}
+.fit{display:flex;align-items:center;gap:8px;min-width:120px}
+.fit .bar{flex:1;height:10px;background:var(--mist);border-radius:4px;overflow:hidden}
+.fit .bar b{display:block;height:100%;background:var(--green)}
+td input{width:5.5em;min-height:40px;padding:6px 8px;border:1px solid var(--line);border-radius:8px;background:var(--bg);text-align:end;font-size:16px}
+.tblwrap{border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.foot{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;margin-top:12px}
+@media(max-width:600px){.stack td{padding-inline-start:8em}.fit{min-width:0}}
+</style>
+<section class="band port" id="portfolio">
+  <div class="wrap">
+    <h2>The best first calls are the platforms with crews, clinics and constant add-ons</h2>
+    <p class="mute" style="margin-top:14px">All 59 active platforms from Shore's public portfolio page, scored for fit with Ramp. Revenue is an estimated band: type over any figure and the whole page updates. The ten highest scores are flagged as the first wave.</p>
+    <div class="tools">
+      <input id="q" type="search" placeholder="Search companies" aria-label="Search companies">
+      <select id="sort" aria-label="Sort by">
+        <option value="fit">Sort by fit score</option>
+        <option value="sav">Sort by savings</option>
+        <option value="name">Sort by name</option>
+      </select>
+    </div>
+    <div class="chips" id="chips" role="group" aria-label="Filter by fund"></div>
+    <div class="scroll tblwrap" style="margin-top:14px">
+      <table class="stack" id="tbl">
+        <thead><tr><th>Company</th><th>Fund</th><th>Model</th><th class="n">Est. revenue ($M)</th><th class="n">Savings / yr</th><th>Fit score</th></tr></thead>
+        <tbody id="rows"></tbody>
+      </table>
+    </div>
+    <div class="foot">
+      <span class="small mute" id="count"></span>
+      <span style="display:flex;gap:10px;flex-wrap:wrap"><button class="btn" type="button" id="more">Show all</button><button class="btn" type="button" id="resetrev">Reset revenue estimates</button></span>
+    </div>
+  </div>
+</section>
+
+<style>
+.plan .wrap>p{margin-top:14px}
+.pilots{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:0;margin-top:28px;border-top:2px solid var(--ink)}
+.pilots div{padding:16px 16px 16px 0}
+.pilots em{font-style:normal;font-size:13px;color:var(--mute);display:block}
+.pilots strong{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:20px;display:block;margin:4px 0 6px;line-height:1.15}
+.pilots p{font-size:15px}
+.time{margin-top:clamp(32px,4vw,52px)}
+.time .r{display:grid;grid-template-columns:8em minmax(0,1fr);gap:16px;padding:14px 0;border-bottom:1px solid var(--line)}
+.time .r b{font-family:"Space Grotesk",sans-serif;font-weight:600;color:var(--deep)}
+.time .r p{margin:0}
+.twice{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(16px,2vw,28px);margin-top:20px}
+.twice div{background:var(--mist);border-radius:12px;padding:20px}
+.twice strong{font-family:"Space Grotesk",sans-serif;font-weight:600;font-size:19px;display:block;margin-bottom:6px}
+.twice p{font-size:15px;margin:0}
+.who{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0;margin-top:20px;border-top:1px solid var(--line)}
+.who div{padding:16px 16px 0 0}
+.who strong{display:block;font-weight:600}
+.who p{font-size:15px}
+@media(max-width:860px){.pilots{grid-template-columns:repeat(2,minmax(0,1fr))}.twice,.who{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:480px){.pilots{grid-template-columns:minmax(0,1fr)}.time .r{grid-template-columns:minmax(0,1fr);gap:4px}}
+</style>
+<section class="band plan" id="plan">
+  <div class="wrap">
+    <h2>Pilot one platform per fund, then write Ramp into the add-on playbook</h2>
+    <p>Shore has backed 82 platforms and closed more than 1,300 microcap acquisitions. The real prize is not the companies Shore owns today. It is every company it buys next, starting on the same finance stack on day one.</p>
+    <div class="pilots">
+      <div><em>Healthcare</em><strong>Together Women's Health</strong><p>Shore's newest healthcare platform, backed in January 2026. Set the finance stack before more practices join.</p></div>
+      <div><em>Business Services</em><strong>AXN Growth Partners</strong><p>Pest control technicians buy fuel, chemicals and parts every day across a growing set of acquired brands.</p></div>
+      <div><em>Industrials</em><strong>H2O Care Partners</strong><p>A national network of local water treatment operators, each arriving with its own vendors and card habits.</p></div>
+      <div><em>Food and Beverage fund</em><strong>Maintera Facility Services</strong><p>Launched in January 2026 with its first add-on. Pays subcontractors across many client sites, so bill pay matters as much as cards.</p></div>
+    </div>
+    <div class="time">
+      <h3>Ninety days from first meeting to portfolio standard</h3>
+      <div class="r"><b>Days 1 to 15</b><p>Agree partnership terms, including Ramp's scaled platform pricing for portfolio companies. Confirm the four pilots with the Shore Resource Team.</p></div>
+      <div class="r"><b>Days 15 to 45</b><p>Pilots go live on cards, bill pay and accounting sync. Capture a baseline: monthly indirect spend, out-of-policy spend and days to close the books.</p></div>
+      <div class="r"><b>Days 45 to 75</b><p>Measure savings found, policy breaks caught and close time against the baseline. Share results with each pilot CFO and the fund partners.</p></div>
+      <div class="r"><b>Days 75 to 90</b><p>Make Ramp a standard step in how Shore integrates add-ons, so every new acquisition is onboarded at close. Roll out fund by fund, with one spend view across every platform.</p></div>
+    </div>
+    <div style="margin-top:clamp(32px,4vw,52px)">
+      <h3>The partnership pays twice: three Shore companies could refer Ramp too</h3>
+      <div class="twice">
+        <div><strong>CXponent</strong><p>Advises businesses on what technology to buy. A natural referral partner for spend management.</p></div>
+        <div><strong>Optis Consulting</strong><p>Shore's first outsourced procurement platform. Its clients need exactly the controls Ramp gives them.</p></div>
+        <div><strong>Strongpoint Partners</strong><p>A network of payroll and retirement plan providers, a fit for Ramp's HRIS and payroll partner program.</p></div>
+      </div>
+    </div>
+    <div style="margin-top:clamp(32px,4vw,52px)">
+      <h3>Who needs to say yes</h3>
+      <div class="who">
+        <div><strong>Shore Resource Team</strong><p>Owns the operating playbooks every platform follows. The champion and the main contact.</p></div>
+        <div><strong>Fund partners</strong><p>Healthcare, Food and Beverage, Business Services and Industrials. Sponsors who care about EBITDA and exit value.</p></div>
+        <div><strong>Platform CFOs and controllers</strong><p>The daily users. They feel the add-on integration pain first and judge Ramp on close time.</p></div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<style>
+.memo{background:var(--mist)}
+.paper{background:var(--card);border:1px solid var(--line);border-radius:14px;max-width:780px;margin:24px auto 0;padding:clamp(22px,4vw,48px)}
+.paper dl{display:grid;grid-template-columns:5em minmax(0,1fr);gap:4px 12px;margin:0 0 22px;padding-bottom:18px;border-bottom:1px solid var(--line);font-size:15px}
+.paper dt{color:var(--mute)}.paper dd{margin:0}
+.paper p{font-size:16.5px}
+.paper h3{margin:22px 0 8px;font-size:18px}
+.memohead{display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between;align-items:end;max-width:780px;margin:0 auto}
+</style>
+<section class="band memo" id="memo">
+  <div class="memohead">
+    <h2>The one-page memo for the Shore Resource Team</h2>
+    <button class="btn" type="button" id="copy">Copy memo</button>
+  </div>
+  <article class="paper" id="paper">
+    <dl><dt>To</dt><dd>Shore Resource Team, Shore Capital Partners</dd><dt>From</dt><dd>Sara Abia</dd><dt>Subject</dt><dd>A savings program every add-on can join on day one</dd></dl>
+    <p>Shore has backed 82 platforms and closed more than 1,300 microcap acquisitions. Each acquisition brings its own corporate cards, its own bill-pay process and its own way of approving spend, and someone at the platform has to fold all of it into one set of books.</p>
+    <p>Ramp turns that into a one-time decision. Each platform runs cards, expenses, bill pay and procurement on one system, and every new add-on joins the platform's policies at close. Shore gets one view of spend across the companies it owns.</p>
+    <h3>What it is worth</h3>
+    <p>Using public information on <span id="m-n">59</span> active Shore platforms, I estimate about <span id="m-rev">$3.4B</span> in combined revenue and about <span id="m-addr">$340M</span> a year in indirect spend that could run through Ramp. At <span id="m-sav">5%</span> savings, that is roughly <span id="m-s">$17M</span> a year in recurring savings, which goes straight to EBITDA. At <span id="m-mult">7.0x</span>, close to GF Data's middle-market average for Q2 2026, that is about <span id="m-ev">$119M</span> of enterprise value at exit.</p>
+    <h3>What I would propose</h3>
+    <p>Start with four platforms, one in each fund: Together Women's Health, AXN Growth Partners, H2O Care Partners and Maintera Facility Services. Measure savings and close time for 60 days. If the numbers hold, make Ramp a standard step in how Shore integrates add-ons, so every future acquisition starts on it.</p>
+    <h3>Why I think it will work</h3>
+    <p>Alpine Investors runs a similar buy-and-build model, and more than 20 Alpine platforms use Ramp across their add-on companies. Shore also owns three companies that could carry Ramp further: CXponent and Optis advise other businesses on technology and procurement, and Strongpoint serves payroll providers.</p>
+    <p>Could we find 30 minutes with the Shore Resource Team to choose the four pilots?</p>
+    <p style="margin-top:20px">Sara Abia<br><a href="https://saraabia.com">saraabia.com</a></p>
+  </article>
+</section>
+
+<style>
+.method .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:clamp(24px,4vw,56px)}
+.method ol{padding-inline-start:20px;margin:12px 0 0}.method li{margin-bottom:10px;font-size:15px}
+.src{font-size:14px}.src li{margin-bottom:8px}
+details{margin-top:28px;border-top:1px solid var(--line);padding-top:16px}
+summary{cursor:pointer;font-weight:600;min-height:44px;display:flex;align-items:center}
+textarea{width:100%;min-height:180px;padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font:14px/1.5 ui-monospace,Menlo,monospace}
+.imp{display:flex;flex-wrap:wrap;gap:10px;margin-top:10px}
+.imp input{min-height:44px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;background:var(--card);font-size:16px;flex:1 1 200px}
+#imsg{font-size:14px;margin-top:8px}
+@media(max-width:860px){.method .wrap{grid-template-columns:minmax(0,1fr)}}
+</style>
+<section class="band method" id="method">
+  <div class="wrap">
+    <div>
+      <h2>How the numbers are built</h2>
+      <ol>
+        <li><b>Portfolio.</b> 59 active platforms listed on Shore's portfolio page in December 2026, leaving out three marked as merged and one unnamed deal.</li>
+        <li><b>Revenue.</b> Shore's platform criteria are $5–100M of revenue at entry. Each company gets a band from its public description: emerging $20M, established $50M, scaled $125M, large $400M. These are estimates, so every one can be edited in the table.</li>
+        <li><b>Indirect spend.</b> 10% of revenue by default. L.E.K. puts indirect spend at about 10% of revenue, and McKinsey at 10% to 18% in some industries.</li>
+        <li><b>Savings.</b> 5% of that spend by default, Ramp's published average. Ramp measures it on card spend, so applying it to all indirect spend is an estimate. Ramp also cites 7.5% or more on company spend.</li>
+        <li><b>Exit value.</b> Savings are treated as recurring EBITDA, before Ramp subscription fees, and multiplied by the exit multiple. The upside preset uses 8.3x, GF Data's average for $100–250M deals in the first half of 2026.</li>
+        <li><b>Fit score, out of 100.</b> Distributed spend (field crews, multi-site clinics, routes) up to 40, indirect spend intensity up to 20, buy-and-build activity up to 30, size up to 10.</li>
+      </ol>
+      <p class="small mute" style="margin-top:16px">Shore is not among the PE partners Ramp names publicly. If some Shore platforms already use Ramp, they make the pilot faster.</p>
+    </div>
+    <div>
+      <h3>Sources</h3>
+      <ul class="src">
+        <li><a href="https://www.shorecp.com/companies">Shore Capital Partners, portfolio companies</a></li>
+        <li><a href="https://www.venturenashville.com/article/2304/shore-capitals-industrials-funds-guided-by-theses-ties-durable-real-economy-demand">Venture Nashville, Shore platform criteria</a></li>
+        <li><a href="https://www.businesswire.com/news/home/20251028192809/en">Business Wire, Shore's 82 platforms and 1,300+ acquisitions</a></li>
+        <li><a href="https://www.businesswire.com/news/home/20220217005192/en/Shore-Capital-Partners-Continues-to-Invest-in-Operational-Support-for-Portfolio-Companies-Announces-Several-Strategic-Hires">Business Wire, the Shore Resource Team</a></li>
+        <li><a href="https://www.businesswire.com/news/home/20260121832623/en/">Business Wire, Maintera Facility Services launch</a></li>
+        <li><a href="https://support.ramp.com/hc/en-us/articles/360042570374-How-Ramp-can-save-your-business-time-and-money">Ramp support, average savings</a></li>
+        <li><a href="https://ramp.com/vendors/ramp">Ramp, customer savings and scale</a></li>
+        <li><a href="https://ramp.com/pe-partnerships">Ramp, private equity partnerships</a></li>
+        <li><a href="https://ramp.com/partner-profiles/alpine-investors">Ramp, Alpine Investors partner profile</a></li>
+        <li><a href="https://ramp.com/hris-tech-partners">Ramp, HRIS and payroll partners</a></li>
+        <li><a href="https://www.acg.org/node/161060">ACG, GF Data Q2 2026 M&amp;A report</a></li>
+        <li><a href="https://praxisrock.com/insights/underwrite-roll-up-exit-band-average">Praxis Rock, GF Data multiples by deal size</a></li>
+        <li><a href="https://www.lek.com/insights/what-cfos-miss-about-indirect-spend">L.E.K., what CFOs miss about indirect spend</a></li>
+        <li><a href="https://www.mckinsey.com/capabilities/operations/our-insights/indirect-procurement-insource-outsource-or-both">McKinsey, indirect procurement</a></li>
+      </ul>
+      <details>
+        <summary>Model another PE firm</summary>
+        <p class="small mute">Paste one company per line: name, fund, model (field, multisite, route, products or services), revenue in $M, and buy-and-build (yes or no).</p>
+        <div class="imp"><input id="firm" placeholder="Firm name" aria-label="Firm name" value="Example Partners"></div>
+        <textarea id="csv" aria-label="Portfolio lines" style="margin-top:10px">Northline HVAC Group, Industrials, field, 60, yes
+Brightpath Dental, Healthcare, multisite, 85, yes
+Harbor Fresh Foods, Food, route, 140, no
+Summit Labels, Industrials, products, 35, no
+Clearview Benefits, Services, services, 25, yes</textarea>
+        <p class="small mute" style="margin-top:6px">The lines above are made-up examples.</p>
+        <div class="imp"><button class="btn" type="button" id="load">Model this firm</button><button class="btn" type="button" id="shore">Back to Shore</button></div>
+        <div id="imsg" class="mute"></div>
+      </details>
+    </div>
+  </div>
+</section>
+
+<footer class="band" style="padding-block:24px;border-top:1px solid var(--line)">
+  <div class="wrap small mute">Built by Sara Abia as an independent work sample. Ramp and Shore Capital Partners are named for analysis only; neither has reviewed this page.</div>
+</footer>
+
+<script>
+{
+const T={F:{l:'Field services',d:40,i:20},C:{l:'Multi-site',d:32,i:16},R:{l:'Route and distribution',d:26,i:10},M:{l:'Products',d:14,i:12},P:{l:'Services',d:10,i:10}};
+const BAND={E:20,S:50,L:125,X:400},SIZE={E:3,S:6,L:8,X:10};
+const FUND={H:'Healthcare',F:'Food and Beverage',B:'Business Services',I:'Industrials'};
+const RAW=[
+['360Pack','F','M','S',0,'Packaging for food and beverage makers'],
+['Alliance Markets & Vending','F','R','S',1,'National network of micro market and vending operators'],
+['Companion Baking','F','M','S',0,'Wholesale artisan and frozen bread bakery'],
+['FirmaPak','F','M','S',1,'Packaging partner built from several companies'],
+['Food & Beverage Solutions Group','F','R','S',1,'Value-added supply of food, beverage and ingredients'],
+['Insperience Group','F','M','E',1,'Collection of experience-led consumer brands'],
+['Maintera Facility Services','F','F','S',1,'Facility management for multi-site customers'],
+['Mosaic Flavors','F','M','S',0,'Custom flavor developer and manufacturer'],
+['OWS Foods','F','M','S',1,'Branded foods sold in 20,000+ retail locations'],
+['Produce One','F','R','L',1,'Multi-regional fresh produce distributor'],
+['SDC Nutrition','F','M','S',0,'Contract manufacturer of supplements'],
+['Sweetmore Bakeries','F','M','S',1,'Three specialty bakeries on one platform'],
+['Whetstone Distribution','F','R','L',0,'Specialty meat and seafood distributor'],
+['Ackerman Trade Services','I','F','S',0,'Commercial plumbing contractor'],
+['Comfort Temp Company','I','F','S',0,'Mechanical and plumbing contractor, about 240 staff'],
+['Guidant Power','I','F','S',1,'Electrical safety services and training'],
+['H2O Care Partners','I','F','S',1,'National network of water treatment providers'],
+['ONDEX Automation','I','F','S',0,'Factory automation system integrator'],
+['Skycrest Roof Co','I','F','S',1,'Residential roofing platform'],
+['AXN Growth Partners','B','F','S',1,'Pest control and termite services, 15,000+ customers'],
+['Courser','B','P','E',0,'IT managed service provider'],
+['CXponent','B','P','S',1,'Technology advisory and brokerage platform'],
+['Dynamic Connections','B','R','S',0,'Less-than-truckload logistics, Ontario'],
+['Keystone Access Partners','B','F','S',1,'Door and access solutions platform'],
+['NestCore Partners','B','P','S',1,'Community association management'],
+['Optis Consulting','B','P','E',0,'Outsourced procurement consulting'],
+['Prominence Advisors','B','P','E',0,'Healthcare IT advisory'],
+['RISE Partners','B','C','S',1,'National youth sports platform'],
+['Strongpoint Partners','B','P','S',1,'Network of retirement plan and payroll providers'],
+['Agentis Longevity','H','C','E',1,'Longevity clinics built through M&A and new sites'],
+['Assembly Health','H','P','S',0,'Tech-enabled revenue cycle services'],
+['BrightView','H','C','L',0,'Outpatient addiction treatment'],
+['CG Life','H','P','S',0,'Commercialization agency for medical products'],
+['Community Care Partners','H','C','S',1,'Urgent and primary care clinic network'],
+['Connexure','H','P','E',0,'Software for the medical stop-loss market'],
+['Empower Aesthetics','H','C','S',1,'Medical spa network'],
+['Everis','H','M','E',1,'Niche medical device products'],
+['Evolution Risk Partners','H','P','S',0,'Managing general underwriter'],
+['Freestone Insurance Group','H','P','S',1,'Insurance brokerage and advisory'],
+['Great Lakes Dental Partners','H','C','S',1,'Dental support organization, Midwest'],
+['Hueman','H','P','S',0,'Healthcare recruitment process outsourcing'],
+['Innovate 32','H','C','S',1,'Dental support organization, Nashville'],
+['Kerix','H','C','E',1,'Membership-based primary care'],
+['Mission Pet Health','H','C','X',1,'Veterinary hospital network formed by merger'],
+['Mojo Medical','H','R','S',0,'New and resale medical equipment'],
+['Navia Benefit Solutions','H','P','S',1,'Benefits administration for 10,000+ employers'],
+['OMS360','H','C','S',1,'Oral surgery support organization'],
+['PartnerCare','H','C','S',1,'Interventional pain management'],
+['PhaseWell Research','H','C','S',1,'Network of clinical research sites'],
+['Point C','H','P','S',1,'Benefits third-party administrator'],
+['PRO-spectus','H','P','E',0,'Market access advisory'],
+['Reliant Specialty Infusion','H','C','L',1,'Home and ambulatory infusion platform'],
+['SENTA','H','C','S',1,'Ear, nose, throat and allergy physician group'],
+['Southern Orthodontic Partners','H','C','S',1,'Orthodontic practice network'],
+['Therapy Partners Group','H','C','S',1,'Outpatient physical therapy'],
+['Thermal Shipping Solutions','H','M','S',0,'Cold-chain packaging manufacturer'],
+['Together Women\u2019s Health','H','C','L',1,'OB-GYN care network'],
+['Transformations Care Network','H','C','S',1,'Outpatient mental health'],
+['Triumph Orthopedics','H','C','S',1,'Orthopedic practice network']
+];
+const sizeOf=r=>r>=250?10:r>=100?8:r>=40?6:3;
+const mk=a=>({n:a[0],f:FUND[a[1]],t:a[2],rev:BAND[a[3]],base:BAND[a[3]],b:a[4],d:a[5]});
+const PRESET={con:{sav:3,addr:8,adopt:50,mult:6},base:{sav:5,addr:10,adopt:100,mult:7},up:{sav:7.5,addr:15,adopt:100,mult:8.3}};
+const st={firm:'Shore',sav:5,addr:10,adopt:100,mult:7,fund:'All',q:'',sort:'fit',more:false};
+let co=RAW.map(mk);
+const $=id=>document.getElementById(id);
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money=m=>{const a=Math.abs(m);if(a>=1000)return '$'+(m/1000).toFixed(1)+'B';if(a>=10)return '$'+Math.round(m)+'M';if(a>=1)return '$'+m.toFixed(1)+'M';return '$'+Math.round(m*1000)+'K'};
+const fit=c=>T[c.t].d+T[c.t].i+(c.b?30:18)+sizeOf(c.rev);
+const savOf=c=>c.rev*st.addr/100*st.sav/100;
+try{const s=JSON.parse(localStorage.getItem('shoreRamp')||'null');if(s&&s.firm==='Shore'){['sav','addr','adopt','mult'].forEach(k=>{if(typeof s[k]==='number')st[k]=s[k]});if(s.rev)co.forEach(c=>{if(typeof s.rev[c.n]==='number')c.rev=s.rev[c.n]})}}catch(e){}
+const save=()=>{try{if(st.firm!=='Shore')return;const rev={};co.forEach(c=>{if(c.rev!==c.base)rev[c.n]=c.rev});localStorage.setItem('shoreRamp',JSON.stringify({firm:'Shore',sav:st.sav,addr:st.addr,adopt:st.adopt,mult:st.mult,rev}))}catch(e){}};
+
+function totals(){
+  const rev=co.reduce((s,c)=>s+c.rev,0)*st.adopt/100;
+  const addr=rev*st.addr/100,s=addr*st.sav/100,ev=s*st.mult;
+  return {rev,addr,s,ev};
+}
+function drawTop(){
+  const t=totals(),n=co.length,full=st.adopt===100;
+  const who=st.firm==='Shore'?"Shore's portfolio":esc(st.firm)+"'s portfolio";
+  $('h-title').innerHTML=`${who} could gain about ${money(t.s)} a year in EBITDA by running spend on Ramp`;
+  $('h-evlab').textContent=`Current settings: ${st.sav}% savings on indirect spend of ${st.addr}% of revenue, ${st.mult.toFixed(1)}x exit multiple, ${full?'every mapped platform':st.adopt+'% of platforms'} on Ramp. Change any of it in the model below.`;
+  const m=full?n:Math.round(n*st.adopt/100);
+  $('steps').innerHTML=[
+    [`Estimated revenue`,`${m} platforms`,money(t.rev)],
+    [`Indirect spend`,`× ${st.addr}% of revenue, can run through Ramp`,money(t.addr)],
+    [`Savings each year`,`× ${st.sav}% saved, goes straight to EBITDA`,money(t.s)]
+  ].map(r=>`<div><i>${r[0]}<em>${r[1]}</em></i><strong>${r[2]}</strong></div>`).join('')+`<div class="last"><i>Added enterprise value at exit<em>× ${st.mult.toFixed(1)}x EBITDA multiple</em></i><strong>${money(t.ev)}</strong></div>`;
+  const ranked=[...co].sort((a,b)=>fit(b)-fit(a)||b.rev-a.rev);
+  const wave=ranked.slice(0,10).reduce((s,c)=>s+savOf(c),0);
+  const per=t.s/Math.max(1,Math.round(n*st.adopt/100));
+  $('kpis').innerHTML=[
+    [money(t.s),'Annual savings, recurring'],
+    [money(t.ev),'Enterprise value at exit'],
+    [money(wave),'Annual savings from the first-wave ten alone'],
+    [money(per),'Average savings per platform each year']
+  ].map(k=>`<div><strong>${k[0]}</strong><span class="small mute">${k[1]}</span></div>`).join('');
+  const fs=[...new Set(co.map(c=>c.f))];
+  const by=fs.map(f=>[f,co.filter(c=>c.f===f).reduce((s,c)=>s+savOf(c),0)*st.adopt/100,co.filter(c=>c.f===f).length]).sort((a,b)=>b[1]-a[1]);
+  const mx=Math.max(...by.map(x=>x[1]),0.0001);
+  $('mix').innerHTML=by.map(x=>`<div class="r"><span>${esc(x[0])} <span class="mute small">(${x[2]})</span></span><span class="bar"><b style="width:${(x[1]/mx*100).toFixed(1)}%"></b></span><span>${money(x[1])}</span></div>`).join('');
+  ['sav','addr','adopt','mult'].forEach(k=>{$(k).value=st[k]});
+  $('o-sav').textContent=st.sav+'%';$('o-addr').textContent=st.addr+'%';$('o-adopt').textContent=st.adopt+'%';$('o-mult').textContent=st.mult.toFixed(1)+'x';
+  $('m-n').textContent=n;$('m-rev').textContent=money(t.rev);$('m-addr').textContent=money(t.addr);$('m-sav').textContent=st.sav+'%';$('m-s').textContent=money(t.s);$('m-mult').textContent=st.mult.toFixed(1)+'x';$('m-ev').textContent=money(t.ev);
+  document.querySelectorAll('.pre button').forEach(b=>{const p=PRESET[b.dataset.p];b.setAttribute('aria-pressed',String(['sav','addr','adopt','mult'].every(k=>p[k]===st[k])))});
+}
+function drawChips(){
+  const fs=['All',...new Set(co.map(c=>c.f))];
+  $('chips').innerHTML=fs.map(f=>`<button type="button" data-f="${esc(f)}" aria-pressed="${f===st.fund}">${esc(f)}</button>`).join('');
+}
+function drawRows(){
+  const ranked=[...co].sort((a,b)=>fit(b)-fit(a)||b.rev-a.rev);
+  const first=new Set(ranked.slice(0,10).map(c=>c.n));
+  let list=co.filter(c=>(st.fund==='All'||c.f===st.fund)&&(!st.q||(c.n+' '+c.d).toLowerCase().includes(st.q.toLowerCase())));
+  list.sort(st.sort==='name'?(a,b)=>a.n.localeCompare(b.n):st.sort==='sav'?(a,b)=>savOf(b)-savOf(a):(a,b)=>fit(b)-fit(a)||b.rev-a.rev);
+  const total=list.length,cut=!st.more&&!st.q&&total>15;if(cut)list=list.slice(0,15);
+  $('rows').innerHTML=list.map(c=>{const f=fit(c),i=co.indexOf(c);return `<tr><td><b>${esc(c.n)}</b>${first.has(c.n)?'<span class="tag">First wave</span>':''}<span class="d">${esc(c.d)}</span></td><td>${esc(c.f)}</td><td>${T[c.t].l}</td><td class="n"><input type="number" min="1" step="1" inputmode="decimal" value="${c.rev}" data-i="${i}" aria-label="Estimated revenue for ${esc(c.n)} in millions"></td><td class="n">${money(savOf(c))}</td><td><span class="fit"><span class="bar"><b style="width:${f}%"></b></span>${f}</span></td></tr>`}).join('')||'<tr><td colspan="6">No companies match.</td></tr>';
+  $('count').textContent=`Showing ${list.length} of ${co.length} platforms. Savings per company assume full rollout.`;
+  $('more').hidden=!cut&&!st.more;$('more').textContent=st.more?'Show top 15':`Show all ${total}`;
+}
+function all(){drawTop();drawRows();save()}
+['sav','addr','adopt','mult'].forEach(k=>$(k).addEventListener('input',e=>{st[k]=parseFloat(e.target.value);drawTop();drawRows();save()}));
+document.querySelector('.pre').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;Object.assign(st,PRESET[b.dataset.p]);all()});
+$('chips').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.fund=b.dataset.f;drawChips();drawRows()});
+$('q').addEventListener('input',e=>{st.q=e.target.value;drawRows()});
+$('sort').addEventListener('change',e=>{st.sort=e.target.value;drawRows()});
+$('rows').addEventListener('change',e=>{const el=e.target;if(!el.dataset.i)return;const v=parseFloat(el.value);if(!(v>0)){el.value=co[+el.dataset.i].rev;return}co[+el.dataset.i].rev=v;all()});
+$('more').addEventListener('click',()=>{st.more=!st.more;drawRows()});
+$('resetrev').addEventListener('click',()=>{co.forEach(c=>c.rev=c.base);all()});
+$('copy').addEventListener('click',async()=>{const b=$('copy');try{await navigator.clipboard.writeText($('paper').innerText);b.textContent='Copied'}catch(e){b.textContent='Select the memo to copy'}setTimeout(()=>b.textContent='Copy memo',2000)});
+const TM={field:'F',multisite:'C','multi-site':'C',route:'R',products:'M',product:'M',services:'P',service:'P'};
+$('load').addEventListener('click',()=>{
+  const lines=$('csv').value.split('\n').map(l=>l.trim()).filter(Boolean);const out=[];let bad=0;
+  lines.forEach(l=>{const p=l.split(',').map(x=>x.trim());const t=TM[(p[2]||'').toLowerCase()];const r=parseFloat(p[3]);if(!p[0]||!t||!(r>0)){bad++;return}out.push({n:p[0],f:p[1]||'Other',t,rev:r,base:r,b:/^y/i.test(p[4]||'')?1:0,d:'Added by you'})});
+  if(!out.length){$('imsg').textContent='No lines could be read. Check the model names and revenue numbers.';return}
+  co=out;st.firm=$('firm').value.trim()||'This firm';st.fund='All';drawChips();all();
+  $('imsg').textContent=`Loaded ${out.length} companies${bad?`, skipped ${bad} line${bad>1?'s':''}`:''}. The memo and plan still describe Shore.`;
+  location.hash='top';
+});
+$('shore').addEventListener('click',()=>{co=RAW.map(mk);st.firm='Shore';st.fund='All';drawChips();all();$('imsg').textContent='Back to the Shore portfolio.'});
+drawChips();all();
+}
+</script>
+</body>
+</html>
